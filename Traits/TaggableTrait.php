@@ -180,8 +180,17 @@ trait TaggableTrait
 
     public function hasTag(string $tag): bool
     {
-        return $this->tags()->whereHas('translations', function (Builder $q) use ($tag) {
-            $q->where('slug', $this->generateTagSlug($tag));
+        $slug = $this->generateTagSlug($tag);
+
+        // reuse the eager loaded relation when available
+        if ($this->relationLoaded('tags')) {
+            return $this->tags->contains(
+                fn ($tagModel) => $tagModel->translations->contains('slug', $slug)
+            );
+        }
+
+        return $this->tags()->whereHas('translations', function (Builder $q) use ($slug) {
+            $q->where('slug', $slug);
         })->exists();
     }
 }
